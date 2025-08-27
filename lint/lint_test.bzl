@@ -36,6 +36,7 @@ flake8_test(
 """
 
 load("@aspect_bazel_lib//lib:paths.bzl", "to_rlocation_path")
+load("@aspect_bazel_lib//lib:windows_utils.bzl", "create_windows_native_launcher_script")
 
 def _write_assert(ctx, files):
     "Create a parameter to substitute into the shell script"
@@ -54,21 +55,30 @@ def _write_assert(ctx, files):
         return "assert_output_empty '{}'".format(to_rlocation_path(ctx, output))
     fail("missing output file among", files)
 
+def _windows_host(ctx):
+    """Returns true if the host platform is windows.
+    
+    The typical approach using ctx.target_platform_has_constraint does not work for transitioned
+    build targets. We need to know the host platform, not the target platform.
+    """
+    return ctx.configuration.host_path_separator == ";"
+
 def _test_impl(ctx):
-    bin = ctx.actions.declare_file("{}.lint_test.sh".format(ctx.label.name))
+    bash_launcher = ctx.actions.declare_file("{}.lint_test.sh".format(ctx.label.name))
     asserts = [_write_assert(ctx, src[OutputGroupInfo].rules_lint_human) for src in ctx.attr.srcs]
 
-    runfiles = ctx.runfiles(transitive_files = depset(transitive = [src[OutputGroupInfo].rules_lint_human for src in ctx.attr.srcs]))
+    launcher = create_windows_native_launcher_script(ctx, bash_launcher) if _windows_host(ctx) else bash_launcher
+    runfiles = ctx.runfiles(files = [bash_launcher], transitive_files = depset(transitive = [src[OutputGroupInfo].rules_lint_human for src in ctx.attr.srcs]))
     runfiles = runfiles.merge(ctx.attr._runfiles_lib[DefaultInfo].default_runfiles)
 
     ctx.actions.expand_template(
         template = ctx.file._bin,
-        output = bin,
+        output = bash_launcher,
         substitutions = {"{{asserts}}": "\n".join(asserts)},
         is_executable = True,
     )
     return [DefaultInfo(
-        executable = bin,
+        executable = launcher,
         runfiles = runfiles,
     )]
 
