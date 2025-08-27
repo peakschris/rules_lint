@@ -90,5 +90,8 @@ def lint_test(aspect):
             "_bin": attr.label(default = ":lint_test.sh", allow_single_file = True, executable = True, cfg = "exec"),
             "_runfiles_lib": attr.label(default = "@bazel_tools//tools/bash/runfiles"),
         },
+        toolchains = [
+            "@bazel_tools//tools/sh:toolchain_type",
+        ],
         test = True,
     )
