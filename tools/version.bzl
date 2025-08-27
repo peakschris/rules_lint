@@ -2,7 +2,7 @@
 
 # This is automagically replace by git during git archive using `git export-subst`
 # See https://git-scm.com/docs/git-archive#Documentation/git-archive.txt-export-subst
-_VERSION_PRIVATE = "$Format:%(describe:tags=true)$"
+_VERSION_PRIVATE = "v1.6.0"
 
 VERSION = "0.0.0" if _VERSION_PRIVATE.startswith("$Format") else _VERSION_PRIVATE.replace("v", "", 1)
 
